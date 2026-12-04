@@ -13,6 +13,7 @@ export interface UserDocument extends Document {
   isAdminApp: boolean;
   resetToken?: string;
   resetTokenExpiration?: Date;
+  passwordChangedAt?: Date;
   lastLogin: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -50,8 +51,9 @@ const userSchema = new Schema<UserDocument>(
       type: Boolean,
       default: false,
     },
-    resetToken: { type: String },
-    resetTokenExpiration: { type: Date },
+    resetToken: { type: String, select: false },
+    resetTokenExpiration: { type: Date, select: false },
+    passwordChangedAt: { type: Date },
     currentWorkspace: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Workspace",

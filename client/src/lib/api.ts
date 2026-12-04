@@ -46,6 +46,13 @@ export const getCurrentUserQueryFn =
     return response.data;
   };
 
+export const forgotPasswordMutationFn = async (data: {
+  email: string;
+}): Promise<{ message: string }> => {
+  const response = await API.post(`/auth/forgot-password`, data);
+  return response.data;
+};
+
 export const resetPasswordMutationFn = async (
   data: ResetPasswordRequestType
 ): Promise<ResetPasswordResponseType> => {

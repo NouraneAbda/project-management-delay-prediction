@@ -9,6 +9,7 @@ type SeriesResult = {
   loss: number;
   anomalies: { index: number; value: number; z: number }[];
   evaluation: { model: string; mae: number; rmse: number }[];
+  selectedModel: string;
 };
 
 const EvaluationTable = ({
@@ -104,7 +105,7 @@ export default function AIForecastChart() {
         tension: 0.3,
       },
       {
-        label: "Created (AI forecast)",
+        label: "Created (forecast)",
         data: buildForecastLine(data.created),
         borderColor: "#3b82f6",
         borderDash: [6, 6],
@@ -119,7 +120,7 @@ export default function AIForecastChart() {
         tension: 0.3,
       },
       {
-        label: "Completed (AI forecast)",
+        label: "Completed (forecast)",
         data: buildForecastLine(data.completed),
         borderColor: "#22c55e",
         borderDash: [6, 6],
@@ -140,6 +141,11 @@ export default function AIForecastChart() {
   };
 
   const sum = (a: number[]) => Math.round(a.reduce((x, y) => x + y, 0));
+  // Backtest error of the chosen method, next to the weekly average for scale
+  const errorOf = (s: SeriesResult) =>
+    s.evaluation.find((e) => e.model === s.selectedModel)?.mae;
+  const averageOf = (s: SeriesResult) =>
+    (s.history.reduce((x, y) => x + y, 0) / s.history.length).toFixed(1);
   const growing = data.backlogGrowth > 0;
   const anomalyCount =
     data.created.anomalies.length + data.completed.anomalies.length;
@@ -148,11 +154,11 @@ export default function AIForecastChart() {
     <div className={card}>
       <div className="flex items-center gap-2 mb-1">
         <Brain className="w-5 h-5 text-purple-500" />
-        <h3 className="text-lg font-medium">AI Workload Forecast</h3>
+        <h3 className="text-lg font-medium">Workload Forecast (experimental)</h3>
       </div>
       <p className="text-sm text-muted-foreground mb-4">
-        A neural network trained on the last {data.historyLabels.length} weeks
-        predicts the next {data.forecastLabels.length} weeks. Model:{" "}
+        Forecasting methods are compared on the last {data.historyLabels.length}{" "}
+        weeks; the best one predicts the next {data.forecastLabels.length}. Model:{" "}
         {data.model}.
       </p>
 
@@ -180,13 +186,16 @@ export default function AIForecastChart() {
         </div>
         <div className="rounded-md border p-3">
           <p className="text-xs text-muted-foreground">
-            Anomalous weeks · training loss
+            Typical error, tasks per week
           </p>
-          <p className="text-2xl font-semibold">
-            {anomalyCount}{" "}
-            <span className="text-sm font-normal text-muted-foreground">
-              · {data.created.loss}
-            </span>
+          <p className="text-sm font-semibold">
+            Created: ±{errorOf(data.created)} (average {averageOf(data.created)})
+          </p>
+          <p className="text-sm font-semibold">
+            Completed: ±{errorOf(data.completed)} (average {averageOf(data.completed)})
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Unusual weeks: {anomalyCount}
           </p>
         </div>
       </div>
@@ -225,8 +234,11 @@ export default function AIForecastChart() {
 
       <p className="text-xs text-muted-foreground mt-3">
         {growing
-          ? "⚠️ The model expects more tasks to be created than completed — the backlog is likely to grow. Consider reallocating resources."
-          : "✅ The model expects teams to keep up with incoming work."}
+          ? "The forecast has more tasks created than completed. "
+          : "The forecast has completions keeping up with new tasks. "}
+        This is a rough estimate from 16 weeks of data, not a basis for decisions
+        on its own. The reported errors are likely optimistic, because the same
+        backtest chose the method.
       </p>
     </div>
   );

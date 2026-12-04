@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { TaskPriorityEnum, TaskStatusEnum } from "../enums/task.enum";
 import { toHistoryTask } from "../ml/features";
-import { predictTaskDelay } from "../ml/predict";
+import { createDelayScorer } from "../ml/predict";
 import MemberModel from "../models/member.model";
 import ProjectModel from "../models/project.model";
 import TaskModel from "../models/task.model";
@@ -71,10 +71,8 @@ export const createTaskService = async (
 
   await task.save();
 
-  const delayRisk = predictTaskDelay(
-    toHistoryTask(task),
-    await getTaskHistory(workspaceId)
-  );
+  const history = await getTaskHistory(workspaceId);
+  const delayRisk = createDelayScorer(history)(toHistoryTask(task));
 
   return { task: { ...task.toObject(), delayRisk } };
 };
@@ -227,9 +225,10 @@ export const getAllTasksService = async (
   ]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
+  const delayRiskOf = createDelayScorer(history);
   const tasksWithRisk = tasks.map((task) => ({
     ...task.toObject(),
-    delayRisk: predictTaskDelay(toHistoryTask(task.toObject()), history),
+    delayRisk: delayRiskOf(toHistoryTask(task.toObject())),
   }));
 
   return {

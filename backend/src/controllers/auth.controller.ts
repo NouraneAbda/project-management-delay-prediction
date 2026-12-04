@@ -19,7 +19,7 @@ import userRoutes from "../routes/user.route";
 import UserModel from "../models/user.model";
 import RoleModel from "../models/roles-permission.model";
 import { Roles } from "../enums/role.enum";
-import nodemailer from "nodemailer";
+import { isMailConfigured } from "../utils/mailer";
 import { z } from "zod";
 
 export const googleLoginCallback = asyncHandler(
@@ -111,12 +111,16 @@ export const logOutController = asyncHandler(
   }
 );
 
+const resetUnavailable = (res: Response) =>
+  res.status(503).json({ message: "Password reset is currently unavailable" });
+
 export const requestPasswordReset = asyncHandler(
   async (req: Request, res: Response) => {
+    if (!isMailConfigured()) return resetUnavailable(res);
     const { email } = resetPasswordRequestSchema.parse(req.body);
     await requestPasswordResetService(email);
-    // Always return success to prevent email enumeration
-    res.status(200).json({
+    // Same answer whether or not the account exists
+    return res.status(HTTPSTATUS.OK).json({
       message:
         "If an account exists with this email, a password reset link has been sent",
     });
@@ -124,16 +128,12 @@ export const requestPasswordReset = asyncHandler(
 );
 
 export const resetPassword = asyncHandler(
-  async (req: Request, res: Response, next: NextFunction) => {
-    const { email, newPassword } = resetPasswordSchema.parse(req.body);
-    const user = await resetPasswordService(email, newPassword);
-
-    req.logIn(user as Express.User, (err) => {
-      if (err) return next(err);
-      return res.status(HTTPSTATUS.OK).json({
-        message: "Password reset successful",
-        user,
-      });
-    });
+  async (req: Request, res: Response) => {
+    if (!isMailConfigured()) return resetUnavailable(res);
+    const { token, newPassword } = resetPasswordSchema.parse(req.body);
+    await resetPasswordService(token, newPassword);
+    return res
+      .status(HTTPSTATUS.OK)
+      .json({ message: "Password changed. You can now log in." });
   }
 );

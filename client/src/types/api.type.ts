@@ -328,11 +328,10 @@ export type TaskType = {
   startDate: string;
   dueDate: string;
   taskCode: string;
-  delayRisk?: {
-    probability: number;
-    label: "LOW" | "MEDIUM" | "HIGH";
-    reasons: string[];
-  } | null;
+  delayRisk?:
+    | { overdue: true }
+    | { overdue: false; rank: number; outOf: number; reasons: string[] }
+    | null;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -358,15 +357,13 @@ export type AllTaskResponseType = {
 
 // Add these types for reset password
 export type ResetPasswordRequestType = {
-  email: string;
+  token: string;
   newPassword: string;
   confirmPassword: string;
 };
 
 export type ResetPasswordResponseType = {
   message: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  user: any;
 };
 
 // --- OwnerApp Types ---

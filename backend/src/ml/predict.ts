@@ -2,6 +2,8 @@ import fs from "fs";
 import path from "path";
 import { buildTaskFeatures, FEATURE_NAMES, HistoryTask } from "./features";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 type DelayModel = {
   feature_names: string[];
   coef: number[];
@@ -40,25 +42,46 @@ const loadModel = (): DelayModel | null => {
 
 const model = loadModel();
 
-export const predictTaskDelay = (task: HistoryTask, history: HistoryTask[]) => {
-  // No prediction for finished tasks or tasks without a due date.
-  if (!model || !task.dueDate || task.status === "DONE") return null;
+const score = (m: DelayModel, task: HistoryTask, history: HistoryTask[]) => {
   const contributions = buildTaskFeatures(task, history).map((value, i) => ({
-    factor: FEATURE_TEXT[model.feature_names[i]],
-    effect:
-      (model.coef[i] * (value - model.scaler_mean[i])) /
-      (model.scaler_scale[i] || 1),
+    factor: FEATURE_TEXT[m.feature_names[i]],
+    effect: (m.coef[i] * (value - m.scaler_mean[i])) / (m.scaler_scale[i] || 1),
   }));
-  const z = contributions.reduce((sum, c) => sum + c.effect, model.intercept);
-  const probability = 1 / (1 + Math.exp(-z));
+  const z = contributions.reduce((sum, c) => sum + c.effect, m.intercept);
+  const reasons = contributions
+    .sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect))
+    .slice(0, 3)
+    .map((c) => `${c.factor} ${c.effect > 0 ? "raises" : "lowers"} the risk`);
+  return { z, reasons };
+};
 
-  return {
-    probability: Number(probability.toFixed(4)),
-    label: probability >= 0.7 ? "HIGH" : probability >= 0.4 ? "MEDIUM" : "LOW",
-    reasons: contributions
-      .sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect))
-      .slice(0, 3)
-      .map((c) => `${c.factor} ${c.effect > 0 ? "raises" : "lowers"} the risk`),
-    metrics: model.metrics,
+const isOpen = (task: HistoryTask) => !!task.dueDate && task.status !== "DONE";
+
+// Same one-day grace period as the training label.
+const isOverdue = (task: HistoryTask, now: number) =>
+  now > new Date(task.dueDate!).getTime() + DAY_MS;
+
+// Overdue tasks are a fact, so they are not predicted. The other open tasks are
+// only ranked: the model was trained on another organisation's data, so its
+// percentages do not carry over to this app.
+export const createDelayScorer = (history: HistoryTask[], now = Date.now()) => {
+  const ranked = model
+    ? history
+        .filter((t) => isOpen(t) && !isOverdue(t, now))
+        .map((t) => ({ id: t.id, ...score(model, t, history) }))
+        .sort((a, b) => b.z - a.z)
+    : [];
+
+  return (task: HistoryTask) => {
+    if (!isOpen(task)) return null;
+    if (isOverdue(task, now)) return { overdue: true as const };
+    const index = ranked.findIndex((r) => r.id === task.id);
+    if (index < 0) return null;
+    return {
+      overdue: false as const,
+      rank: index + 1,
+      outOf: ranked.length,
+      reasons: ranked[index].reasons,
+    };
   };
 };

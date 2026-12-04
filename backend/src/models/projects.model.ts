@@ -86,7 +86,10 @@ const ProjectsSchema = new Schema<ProjectsDocument>(
 
 const ProjectskModel = mongoose.model<ProjectsDocument>(
   "Projects",
-  ProjectsSchema
+  ProjectsSchema,
+  // Own collection: by default this would share "projects" with the Project model,
+  // and the unique taskCode index would then allow only one project.
+  "projectitems"
 );
 
 export default ProjectskModel;

@@ -1,0 +1,33 @@
+{
+  "fit": 4179,
+  "recent": 1404,
+  "test": 1414,
+  "late_rate_fit": 0.7002,
+  "late_rate_recent": 0.5869,
+  "platt_slope": 0.4176,
+  "platt_intercept": 0.4981,
+  "recent_base_rate": {
+    "n": 1414,
+    "late_rate": 0.7652,
+    "brier": 0.2115,
+    "auc": 0.5,
+    "average_precision": 0.7652,
+    "mean_predicted": 0.5869
+  },
+  "uncalibrated": {
+    "n": 1414,
+    "late_rate": 0.7652,
+    "brier": 0.2125,
+    "auc": 0.6698,
+    "average_precision": 0.8646,
+    "mean_predicted": 0.6392
+  },
+  "recalibrated": {
+    "n": 1414,
+    "late_rate": 0.7652,
+    "brier": 0.1912,
+    "auc": 0.6698,
+    "average_precision": 0.8646,
+    "mean_predicted": 0.666
+  }
+}

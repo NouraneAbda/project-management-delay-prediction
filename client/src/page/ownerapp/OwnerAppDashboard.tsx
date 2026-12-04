@@ -364,6 +364,8 @@ export default function OwnerAppDashboard() {
                 return tickValue.toLocaleString("en-US", {
                   style: "currency",
                   currency: "TND",
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
                 });
               }
               return tickValue;

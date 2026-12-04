@@ -23,6 +23,8 @@ import WorkspaceModel from "../models/workspace.model";
 import ProjectModel from "../models/project.model";
 import MemberModel from "../models/member.model";
 import RoleModel from "../models/roles-permission.model";
+import TaskModel from "../models/task.model";
+import AccountModel from "../models/acccount.model";
 import { Types } from "mongoose";
 
 interface PopulatedWorkspace {
@@ -279,6 +281,7 @@ export const deleteProjectController = asyncHandler(
       throw new Error("Project not found");
     }
 
+    await TaskModel.deleteMany({ project: projectId });
     await ProjectModel.findByIdAndDelete(projectId);
 
     return res.status(HTTPSTATUS.OK).json({
@@ -320,6 +323,9 @@ export const deleteUserController = asyncHandler(
 
     // Delete all memberships of the user
     await MemberModel.deleteMany({ userId: targetUserId });
+
+    // Delete the login account too, otherwise the email can never sign up again
+    await AccountModel.deleteMany({ userId: targetUserId });
 
     // Delete the user
     await UserModel.findByIdAndDelete(targetUserId);

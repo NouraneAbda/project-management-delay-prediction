@@ -4,6 +4,7 @@ import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as LocalStrategy } from "passport-local";
 
 import { config } from "./app.config";
+import UserModel from "../models/user.model";
 import { NotFoundException } from "../utils/appError";
 import { ProviderEnum } from "../enums/account-provider.enum";
 import {
@@ -63,4 +64,19 @@ passport.use(
 );
 
 passport.serializeUser((user: any, done) => done(null, user));
-passport.deserializeUser((user: any, done) => done(null, user));
+// Sessions are stored in cookies, so sessions opened before a password change
+// are rejected here.
+const timeOf = (value?: Date | string) => (value ? new Date(value).getTime() : 0);
+
+passport.deserializeUser(async (user: any, done) => {
+  try {
+    const current = await UserModel.findById(user._id)
+      .select("passwordChangedAt")
+      .lean();
+    const valid =
+      !!current && timeOf(current.passwordChangedAt) === timeOf(user.passwordChangedAt);
+    done(null, valid ? user : false);
+  } catch (error) {
+    done(error);
+  }
+});

@@ -13,6 +13,8 @@ import MemberModel from "../models/member.model";
 import { ProviderEnum } from "../enums/account-provider.enum";
 import { hashValue } from "../utils/bcrypt"; // Ensure this is imported
 import crypto from "crypto";
+import { config } from "../config/app.config";
+import { sendMail } from "../utils/mailer";
 
 export const loginOrCreateAccountService = async (data: {
   provider: string;
@@ -217,41 +219,57 @@ export const verifyUserService = async ({
   return user.omitPassword();
 };
 
+const RESET_TTL_MS = 30 * 60 * 1000;
+const RESEND_AFTER_MS = 60 * 1000;
+
+// Only a hash of the token is stored, so reading the database gives no usable link.
+const hashToken = (token: string) =>
+  crypto.createHash("sha256").update(token).digest("hex");
+
 export const requestPasswordResetService = async (email: string) => {
-  const user = await UserModel.findOne({ email });
-  if (!user) {
-    // Don't reveal if user exists
-    return;
-  }
+  const user = await UserModel.findOne({ email: email.toLowerCase() });
+  if (!user) return;
+  const account = await AccountModel.exists({
+    userId: user._id,
+    provider: ProviderEnum.EMAIL,
+  });
+  if (!account) return;
 
-  // Generate reset token
-  const resetToken = crypto.randomBytes(32).toString("hex");
-  const resetTokenExpiry = new Date(Date.now() + 3600000); // 1 hour
+  const token = crypto.randomBytes(32).toString("hex");
+  const now = Date.now();
+  // Skipped if a link was issued less than a minute ago.
+  const issued = await UserModel.updateOne(
+    {
+      _id: user._id,
+      $or: [
+        { resetTokenExpiration: null },
+        { resetTokenExpiration: { $lt: new Date(now + RESET_TTL_MS - RESEND_AFTER_MS) } },
+      ],
+    },
+    { resetToken: hashToken(token), resetTokenExpiration: new Date(now + RESET_TTL_MS) }
+  );
+  if (!issued.modifiedCount) return;
 
-  user.resetToken = resetToken;
-  user.resetTokenExpiration = resetTokenExpiry;
-  await user.save();
-
-  // TODO: Implement email sending service
-  // For now, we'll just return the token for testing
-  return { resetToken };
+  // The token goes after "#" so that it is not sent to web servers or logged.
+  const link = `${config.FRONTEND_ORIGIN}/reset-password#token=${token}`;
+  // Not awaited, so response time does not show whether the account exists.
+  sendMail(
+    user.email,
+    "Reset your password",
+    `Open this link within 30 minutes to choose a new password:\n\n${link}\n\nIf you did not ask for this, ignore this email.`
+  ).catch((error) => console.error("Reset email not sent:", error.message));
 };
 
-export const resetPasswordService = async (
-  email: string,
-  newPassword: string
-) => {
-  const user = await UserModel.findOne({ email }).select("+password");
+export const resetPasswordService = async (token: string, newPassword: string) => {
+  // One atomic update, so a link works only once.
+  const user = await UserModel.findOneAndUpdate(
+    { resetToken: hashToken(token), resetTokenExpiration: { $gt: new Date() } },
+    {
+      $set: { password: await hashValue(newPassword), passwordChangedAt: new Date() },
+      $unset: { resetToken: 1, resetTokenExpiration: 1 },
+    }
+  );
   if (!user) {
-    throw new BadRequestException("No account found with this email");
+    throw new BadRequestException("This reset link is invalid or has expired");
   }
-
-  // Update to new password while preserving other fields
-  user.password = newPassword;
-  user.resetToken = undefined;
-  user.resetTokenExpiration = undefined;
-
-  // Save with validation disabled to prevent role validation errors
-  await user.save({ validateBeforeSave: false });
-  return user.omitPassword();
 };

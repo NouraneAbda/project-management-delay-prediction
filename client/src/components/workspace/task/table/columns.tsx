@@ -224,13 +224,17 @@ export const getColumns = (projectId?: string): ColumnDef<TaskType>[] => {
     },
     {
       id: "delayRisk",
-      header: "Delay risk",
+      header: "Delay ranking",
       cell: ({ row }) => {
         const risk = row.original.delayRisk;
         if (!risk) return <span className="text-muted-foreground">-</span>;
+        if (risk.overdue) return <Badge variant="destructive">Overdue</Badge>;
         return (
-          <Badge variant="outline" title={risk.reasons.join("; ")}>
-            {risk.label} {Math.round(risk.probability * 100)}%
+          <Badge
+            variant="outline"
+            title={`1 = most likely to be late. ${risk.reasons.join("; ")}`}
+          >
+            #{risk.rank} of {risk.outOf}
           </Badge>
         );
       },

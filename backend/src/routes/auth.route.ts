@@ -7,6 +7,8 @@ import {
   loginController,
   logOutController,
   registerUserController,
+  requestPasswordReset,
+  resetPassword,
   
 } from "../controllers/auth.controller";
 import { Express } from "express";
@@ -17,11 +19,9 @@ const authRoutes = Router();
 authRoutes.post("/register", registerUserController);
 authRoutes.post("/login", loginController);
 authRoutes.post("/logout", logOutController);
-// Disabled: the old handler changed any account's password from its email alone.
-// Re-enable only with a single-use, expiring token sent by email.
-authRoutes.post("/reset-password", (_req, res) => {
-  res.status(503).json({ message: "Password reset is currently unavailable" });
-});
+// Both answer 503 until email is configured (see .env.example).
+authRoutes.post("/forgot-password", requestPasswordReset);
+authRoutes.post("/reset-password", resetPassword);
 
 authRoutes.get(
   "/google",

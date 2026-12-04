@@ -115,11 +115,9 @@ export const getWorkspaceAnalyticsController = asyncHandler(
         analytics,
       });
     } catch (error) {
-      console.error("Error in getWorkspaceAnalyticsController:", error);
-      return res.status(HTTPSTATUS.INTERNAL_SERVER_ERROR).json({
-        message: "Error fetching workspace analytics",
-        error: error instanceof Error ? error.message : "Unknown error",
-      });
+      // Let the error handler choose the status (401 for non-members).
+      console.error("Workspace analytics failed:", error);
+      throw error;
     }
   }
 );
