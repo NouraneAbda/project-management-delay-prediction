@@ -1,0 +1,89 @@
+{
+  "trained_at": "2021-07-29T19:05:44+00:00",
+  "labelled_tasks": 7066,
+  "split": {
+    "validation_from": "2016-09-08T04:25:04+00:00",
+    "test_from": "2018-05-24T08:53:22+00:00",
+    "train": 4209,
+    "validation": 1378,
+    "final_training": 5616,
+    "test": 1414
+  },
+  "validation": {
+    "base_rate": {
+      "n": 1378,
+      "late_rate": 0.5842,
+      "brier": 0.2564,
+      "auc": 0.5,
+      "average_precision": 0.5842
+    },
+    "assignee_history": {
+      "n": 1378,
+      "late_rate": 0.5842,
+      "brier": 0.2265,
+      "auc": 0.6666,
+      "average_precision": 0.6946
+    },
+    "logistic_regression": {
+      "n": 1378,
+      "late_rate": 0.5842,
+      "brier": 0.2048,
+      "auc": 0.7426,
+      "average_precision": 0.7794
+    },
+    "gradient_boosting": {
+      "n": 1378,
+      "late_rate": 0.5842,
+      "brier": 0.2016,
+      "auc": 0.7379,
+      "average_precision": 0.7673
+    }
+  },
+  "test": {
+    "base_rate": {
+      "n": 1414,
+      "late_rate": 0.7652,
+      "brier": 0.1883,
+      "auc": 0.5,
+      "average_precision": 0.7652,
+      "auc_95ci": [
+        0.5,
+        0.5
+      ]
+    },
+    "assignee_history": {
+      "n": 1414,
+      "late_rate": 0.7652,
+      "brier": 0.2345,
+      "auc": 0.5369,
+      "average_precision": 0.804,
+      "auc_95ci": [
+        0.501,
+        0.5729
+      ]
+    },
+    "logistic_regression": {
+      "n": 1414,
+      "late_rate": 0.7652,
+      "brier": 0.1953,
+      "auc": 0.6652,
+      "average_precision": 0.8619,
+      "auc_95ci": [
+        0.6352,
+        0.6949
+      ]
+    },
+    "gradient_boosting": {
+      "n": 1414,
+      "late_rate": 0.7652,
+      "brier": 0.175,
+      "auc": 0.7058,
+      "average_precision": 0.8818,
+      "auc_95ci": [
+        0.6754,
+        0.7352
+      ]
+    }
+  },
+  "exported": true
+}

@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+test-account.example
+.vscode/
+*.lnk
+*.log
+
+# User uploads and personal files
+uploads/
+/*.jpg
+
+# Machine learning data and local artifacts
+ml/data/
+ml/report.json
+__pycache__/
+*.pyc
